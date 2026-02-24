@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حقيبة القدرات (النموذج 10) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #4a148c; --secondary: #263238; --accent: #00b8d4; 
+            --bg: #fafafa; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; line-height: 1.7; color: #333; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 950px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 15px solid var(--primary); padding: 30px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; padding-bottom: 15px; }
+        
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: sticky; top: 10px; z-index: 1000; }
+        .student-badge { background: #f3e5f5; color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: bold; border: 2px solid var(--primary); font-size: 1rem; }
+        
+        .timer-container { background: var(--secondary); color: white; padding: 10px 25px; border-radius: 50px; font-weight: bold; font-size: 1.1rem; }
+        .timer-pulse { background: var(--wrong) !important; animation: pulse-animation 0.6s infinite alternate; }
+        @keyframes pulse-animation { from { transform: scale(1); } to { transform: scale(1.05); } }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .option { padding: 18px; border: 2px solid #f0f0f0; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: bold; background: #fafafa; font-size: 1.1rem; text-align: center; }
+        .option:hover { border-color: var(--primary); background: #f3e5f5; }
+        .correct-opt { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong-opt { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        
+        .feedback-box { margin-top: 20px; padding: 25px; border-radius: 15px; background: #fffde7; border-right: 10px solid var(--accent); display: none; font-size: 1.1rem; }
+        .btn { background: var(--secondary); color: white; padding: 16px 45px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; }
+
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 25px; }
+        .result-table th { background: var(--primary); color: white; padding: 12px; }
+        .result-table td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        
+        .hidden { display: none; }
+        .locked { text-align: center; color: red; padding: 50px; border: 5px solid red; border-radius: 20px; background: white; }
+        
+        .text-section { background: #f3e5f5; border: 1px solid #e1bee7; padding: 20px; border-radius: 15px; margin-bottom: 20px; border-right: 6px solid var(--primary); }
+        .question-section { font-size: 1.3rem; font-weight: 800; color: #4a148c; margin-bottom: 15px; }
+    </style>
+</head>
+<body id="main-body">
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="author-name">✨ أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</h3>
+        <h2 id="quiz-title">النموذج الماسي (10) - الاختبار الشامل </h2>
+    </div>
+
+    <div id="start-page" style="text-align: center;">
+        <p style="font-size: 1.2rem; margin-bottom: 20px;">⏱️ 60 ثانية لكل سؤال | 🏁 مهارات القياس والتحليل العليا</p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الثلاثي لبدء التحدي..." style="width: 75%; padding: 15px; border-radius: 10px; border: 2px solid #ccc; text-align: center; font-size: 1.1rem; margin-bottom: 20px;">
+        <br><button class="btn" onclick="startQuizAction()">ابدأ التحدي 🚀</button>
+    </div>
+
+    <div id="quiz-page" class="hidden">
+        <div class="info-bar">
+            <div id="current-student-display" class="student-badge"></div>
+            <div id="timer-box" class="timer-container">⏳ المتبقي: <span id="timer-val">60</span> ثانية</div>
+        </div>
+        <div id="progress-text" style="font-weight: bold; color: var(--primary); margin-bottom: 10px;"></div>
+        <div id="question-display"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-display" class="feedback-box"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="next-btn" class="btn hidden" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <div style="text-align: center; padding: 30px; background: #f3e5f5; border-radius: 20px; border: 3px solid var(--primary); margin-bottom: 30px;">
+            <h1 id="score-display" style="color: var(--primary); margin:0; font-size: 3rem;"></h1>
+            <h2 id="final-student-name" style="color: var(--secondary); margin-top: 15px;"></h2>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>السؤال</th>
+                    <th>إجابتك</th>
+                    <th>الصحيحة</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 40px;">
+            <p style="font-weight: bold; color: var(--primary);">✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</p>
+            <button class="btn" onclick="location.reload()">إعادة الاختبار 🔀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function protect() {
+        const teacher = "عبدالعزيز الفيفي";
+        setInterval(() => {
+            const auth = document.getElementById('author-name');
+            if (!auth || !auth.innerText.includes(teacher)) {
+                document.getElementById('main-body').innerHTML = '<div class="locked"><h1>⚠️ خرق حماية الملكية</h1><p>هذا العمل ملك للأستاذ عبدالعزيز الفيفي.</p></div>';
+            }
+        }, 3000);
+    })();
+
+    const masterPool = [
+        {
+            text: "تعتبر (المحميات الملكية) في المملكة العربية السعودية خطوة رائدة لاستعادة التوازن البيئي، حيث تمنع فيها أنشطة الرعي والصيد الجائر للسماح للنباتات والحيوانات المهددة بالانقراض بالتكاثر بشكل طبيعي.",
+            question: "منع الرعي والصيد في المحميات الملكية يهدف مباشرة إلى:",
+            options: ["التوازن البيئي", "زيادة الثروة الحيوانية للبيع", "تشجيع الصيد المنظم", "تقليل مساحة الغطاء النباتي"],
+            answer: "التوازن البيئي",
+            explanation: "النص ذكر صراحة أنها (خطوة رائدة لاستعادة التوازن البيئي)."
+        },
+        {
+            text: "تعتبر (سدنة الكعبة) مهنة شريفة تختص بخدمة الكعبة المشرفة وحمل مفتاحها، وهي باقية في آل الشيبي منذ عهد النبي صلى الله عليه وسلم امتثالاً لقوله: 'خذوها يا بني طلحة خالدة تالدة لا ينزعها منكم إلا ظالم'.",
+            question: "تشير العبارة 'لا ينزعها منكم إلا ظالم' إلى صفة الاستمرارية:",
+            options: ["الأبدية", "المؤقتة", "المشروطة", "السنوية"],
+            answer: "الأبدية",
+            explanation: "كلمة (خالدة تالدة) تدل على الاستمرارية الدائمة والأبدية عبر الأجيال."
+        },
+        {
+            text: "في إحدى الشركات، يحصل الموظف على مكافأة قدرها 500 ريال عن كل 5 ساعات عمل إضافية. إذا عمل أحمد 20 ساعة إضافية في شهر واحد.",
+            question: "كم مقدار المكافأة التي سيحصل عليها أحمد؟",
+            options: ["2000 ريال", "1500 ريال", "1000 ريال", "2500 ريال"],
+            answer: "2000 ريال",
+            explanation: "20 ساعة ÷ 5 ساعات = 4 مكافآت. 4 × 500 = 2000 ريال."
+        },
+        {
+            text: "تعتبر (الطاقة الحرارية الجوفية) من مصادر الطاقة النظيفة المستدامة، حيث يتم استغلال الحرارة المنبعثة من باطن الأرض لتوليد الكهرباء وتسخين المياه، وتتميز بعدم تأثرها بالتقلبات المناخية مثل الطاقة الشمسية.",
+            question: "تتفوق الطاقة الجوفية على الشمسية في:",
+            options: ["الاستمرارية وعدم التأثر بالمناخ", "سهولة الحصول عليها في كل مكان", "رخص تكلفة المعدات", "الاعتماد على ضوء القمر"],
+            answer: "الاستمرارية وعدم التأثر بالمناخ",
+            explanation: "النص ذكر (عدم تأثرها بالتقلبات المناخية) مما يعني استمراريتها بخلاف الشمسية."
+        },
+        {
+            text: "تأسست (مدينة الملك عبدالعزيز للعلوم والتقنية) في عام 1397هـ بهدف دعم البحث العلمي والابتكار في المملكة، وساهمت في إطلاق العديد من الأقمار الصناعية السعودية.",
+            question: "في أي عقد من القرن الرابع عشر تأسست المدينة؟",
+            options: ["العقد العاشر", "العقد التاسع", "العقد الثامن", "العقد السابع"],
+            answer: "العقد العاشر",
+            explanation: "سنة 1397هـ: العقد هو (9+1=10). إذن العقد العاشر."
+        },
+        {
+            text: "تستخدم (تقنية الهولوغرام) لإنتاج صور ثلاثية الأبعاد تظهر وكأنها مجسمات حقيقية في الفراغ، وتعتمد على تداخل أشعة الليزر لعرض الصور من كافة الزوايا.",
+            question: "تعتمد تقنية الهولوغرام في عرض الصور على:",
+            options: ["تداخل أشعة الليزر", "العدسات المكبرة فقط", "سرعة الإنترنت الفائقة", "الرسم اليدوي الرقمي"],
+            answer: "تداخل أشعة الليزر",
+            explanation: "النص حدد (تداخل أشعة الليزر) كوسيلة لعرض الصور ثلاثية الأبعاد."
+        },
+        {
+            text: "في رحلة مدرسية، كان عدد الطلاب المتفوقين يمثل 10% من إجمالي 150 طالباً.",
+            question: "كم عدد الطلاب المتفوقين في الرحلة؟",
+            options: ["15 طالباً", "10 طلاب", "20 طالباً", "25 طالباً"],
+            answer: "15 طالباً",
+            explanation: "10% من 150 تساوي (150 ÷ 10) = 15 طالباً."
+        },
+        {
+            text: "تعد (معاهدة صلح الحديبية) في العام السادس للهجرة نقطة تحول كبرى، حيث سمحت بنشر الإسلام سلمياً وأدت لاحقاً لفتح مكة دون قتال.",
+            question: "وقع صلح الحديبية في النصف ......... من العقد ......... من القرن الأول:",
+            options: ["الثاني - الأول", "الأول - الثاني", "الثاني - الثاني", "الأول - الأول"],
+            answer: "الثاني - الأول",
+            explanation: "سنة 6هـ: تقع في النصف الثاني من العقد الأول (من 1-10)."
+        },
+        {
+            text: "يعتبر (تطبيق نفاذ) وسيلة موحدة للدخول إلى كافة الخدمات الحكومية في المملكة، مما يضمن أمن البيانات وسهولة الوصول للخدمات بكلمة مرور واحدة.",
+            question: "الفائدة من تطبيق نفاذ هي:",
+            options: ["الدخول الموحد والآمن", "تغيير أسماء المستخدمين", "إلغاء الحاجة للإنترنت", "زيادة عدد كلمات المرور"],
+            answer: "الدخول الموحد والآمن",
+            explanation: "وصفه النص بـ (وسيلة موحدة للدخول) تضمن (أمن البيانات)."
+        },
+        {
+            text: "إذا كان سعر 3 علب عصير يساوي 12 ريالاً، فكم سعر 10 علب من نفس النوع؟",
+            question: "السعر هو:",
+            options: ["40 ريالاً", "30 ريالاً", "50 ريالاً", "35 ريالاً"],
+            answer: "40 ريالاً",
+            explanation: "العلبة الواحدة = 12 ÷ 3 = 4 ريالات. إذن 10 علب × 4 = 40 ريالاً."
+        },
+        {
+            text: "تعتبر (الشعاب المرجانية) غابات البحر، فهي توفر الغذاء والحماية لربع أنواع الكائنات البحرية، وتتأثر بشدة بارتفاع حموضة المحيطات وتلوث المياه.",
+            question: "الاسم البديل للشعاب المرجانية حسب النص هو:",
+            options: ["غابات البحر", "رئة الأرض", "جبال الجليد", "صحراء المياه"],
+            answer: "غابات البحر",
+            explanation: "النص وصفها صراحة بـ (غابات البحر)."
+        },
+        {
+            text: "بدأ استعمال (البوصلة) في الملاحة البحرية بشكل متطور عند العرب المسلمين، حيث ساعدتهم على تحديد اتجاه القبلة والاتجاهات الجغرافية بدقة أثناء الترحال.",
+            question: "الوظيفة الدينية للبوصلة قديماً كانت:",
+            options: ["تحديد اتجاه القبلة", "حساب أوقات الصيام", "معرفة تواريخ الحج", "قياس عمق الآبار"],
+            answer: "تحديد اتجاه القبلة",
+            explanation: "النص أشار لتحديد (اتجاه القبلة) كوظيفة دينية بجانب الوظائف الجغرافية."
+        },
+        {
+            text: "لدى أحمد ومحمد 60 ريالاً. إذا كان ما مع أحمد ضعف ما مع محمد.",
+            question: "كم المبلغ الذي يملكه محمد؟",
+            options: ["20 ريالاً", "40 ريالاً", "30 ريالاً", "10 ريالات"],
+            answer: "20 ريالاً",
+            explanation: "المجموع 3 حصص (حصتين لأحمد وحصة لمحمد). 60 ÷ 3 = 20 ريالاً للحصة الواحدة (نصيب محمد)."
+        },
+        {
+            text: "تعد (مدينة نيوم) وجهة المستقبل العالمية، حيث تعتمد بنسبة 100% على الطاقة المتجددة وتصمم بحيث تكون صديقة للبيئة وخالية من الانبعاثات الكربونية والضوضاء.",
+            question: "تعتمد نيوم في طاقتها على المصادر:",
+            options: ["المتجددة والنظيفة", "النفطية التقليدية", "الفحم الحجري", "المستوردة من الخارج"],
+            answer: "المتجددة والنظيفة",
+            explanation: "النص ذكر اعتمادها بنسبة 100% على (الطاقة المتجددة)."
+        },
+        {
+            text: "فتح المسلمون (عمورية) في عهد الخليفة المعتصم عام 223هـ، رداً على صرخة امرأة 'وا معتصماه' التي استغاثت به من اعتداء الروم.",
+            question: "الدافع وراء فتح عمورية كان دافعاً:",
+            options: ["حمية وغيرة دينية", "اقتصادياً بحتاً", "للبحث عن الذهب", "لتوسيع الزراعة"],
+            answer: "حمية وغيرة دينية",
+            explanation: "الاستجابة لصرخة المرأة واستغاثتها دليل على الحمية والغيرة والكرامة."
+        },
+        {
+            text: "تعتمد (الأدلة الجنائية) الحديثة على تحليل 'بصمة العين'، وهي سمة بيولوجية معقدة لا تتغير مدى الحياة، وتعتبر أكثر دقة من بصمة الأصابع التقليدية.",
+            question: "تتميز بصمة العين عن بصمة الأصابع بـ:",
+            options: ["الدقة العالية والثبات", "تغيرها مع العمر", "سهولة تزويرها", "اعتمادها على اللون فقط"],
+            answer: "الدقة العالية والثبات",
+            explanation: "النص وصفها بـ (لا تتغير مدى الحياة) و (أكثر دقة)."
+        },
+        {
+            text: "إذا كان عقرب الساعات يشير إلى الرقم 3 وعقرب الدقائق يشير إلى الرقم 12.",
+            question: "ما هي الزاوية بين العقربين؟",
+            options: ["90 درجة", "180 درجة", "45 درجة", "120 درجة"],
+            answer: "90 درجة",
+            explanation: "بين الرقم 12 و3 توجد 3 ساعات، وكل ساعة تمثل 30 درجة. 3 × 30 = 90 درجة (زاوية قائمة)."
+        },
+        {
+            text: "تعتبر (المعاهدات الدولية) وسيلة لتنظيم العلاقات بين الدول وحفظ السلم العالمي، وتدخل حيز التنفيذ فور التوقيع عليها والمصادقة من الجهات التشريعية.",
+            question: "تدخل المعاهدة حيز التنفيذ بعد:",
+            options: ["التوقيع والمصادقة", "الإعلان في التلفاز", "مرور 10 سنوات", "إلغاء المعاهدات القديمة"],
+            answer: "التوقيع والمصادقة",
+            explanation: "النص اشترط (التوقيع عليها والمصادقة من الجهات التشريعية)."
+        },
+        {
+            text: "استشهد الصحابي (جعفر بن أبي طالب) الملقب بـ 'جعفر الطيار' في غزوة مؤتة عام 8هـ، بعد أن قطعت يداه وهو يحمل الراية.",
+            question: "لقب 'جعفر الطيار' مرتبط بـ:",
+            options: ["تضحياته في سبيل الراية", "سرعته في الجري", "سفره المستمر", "قدرته على الطيران"],
+            answer: "تضحياته في سبيل الراية",
+            explanation: "اللقب منح له تخليداً لاستشهاده وتضحية يديه في سبيل حماية راية الإسلام."
+        },
+        {
+            text: "يعتبر (ابن النفيس) مكتشف الدورة الدموية الصغرى، وقد خالف في ذلك آراء الأطباء السابقين له، مما مهد الطريق لعلم الطب الحديث.",
+            question: "الإسهام العلمي لابن النفيس هو:",
+            options: ["اكتشاف الدورة الدموية الصغرى", "صناعة الأدوية الكيميائية", "اختراع المجهر", "تأسيس علم الجراحة"],
+            answer: "اكتشاف الدورة الدموية الصغرى",
+            explanation: "النص ذكر صراحة أنه (مكتشف الدورة الدموية الصغرى)."
+        }
+    ];
+
+    let currentIdx = 0, score = 0, timer, timeLeft = 60, logs = [], activeQs = [], sName = "";
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuizAction() {
+        sName = document.getElementById('studentNameInput').value;
+        if (!sName.trim()) return alert("يرجى كتابة الاسم الثلاثي");
+        activeQs = shuffle([...masterPool]).slice(0, 20); 
+        document.getElementById('current-student-display').innerText = "المتحدي: " + sName;
+        document.getElementById('start-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timer); timeLeft = 60;
+        const tBox = document.getElementById('timer-box');
+        const tVal = document.getElementById('timer-val');
+        tBox.classList.remove('timer-pulse'); tVal.innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; tVal.innerText = timeLeft;
+            if (timeLeft <= 10) tBox.classList.add('timer-pulse');
+            if (timeLeft <= 0) { clearInterval(timer); handleAns(null, null); }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= activeQs.length) return endQuiz();
+        const q = activeQs[currentIdx];
+        document.getElementById('progress-text').innerText = `سؤال ${currentIdx + 1} من ${activeQs.length}`;
+        
+        document.getElementById('question-display').innerHTML = `
+            <div class="text-section"><b>📖 النص النهائي:</b><br>${q.text}</div>
+            <div class="question-section">❓ ${q.question}</div>
+        `;
+        
+        document.getElementById('feedback-display').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        const box = document.getElementById('options-container'); box.innerHTML = '';
+        shuffle([...q.options]).forEach(opt => {
+            const div = document.createElement('div'); div.className = 'option'; div.innerText = opt;
+            div.onclick = () => handleAns(opt, div); box.appendChild(div);
+        });
+        startTimer();
+    }
+
+    function handleAns(sel, el) {
+        clearInterval(timer);
+        const q = activeQs[currentIdx];
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.onclick = null);
+        let isCorrect = (sel === q.answer);
+        
+        if (isCorrect) { if(el) el.classList.add('correct-opt'); score++; }
+        else { if(el) el.classList.add('wrong-opt'); opts.forEach(o => { if(o.innerText === q.answer) o.classList.add('correct-opt'); }); }
+        
+        const fb = document.getElementById('feedback-display');
+        fb.style.display = 'block';
+        fb.innerHTML = `
+            <div style="color: ${isCorrect ? 'green' : 'red'}; font-weight: bold; margin-bottom: 5px;">
+                ${isCorrect ? '✅ ختمتها بامتياز!' : '❌ محاولة أخيرة بتركيز:'}
+            </div>
+            <div style="background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 0.95rem;">
+                <b>💡 منطق الحل:</b> ${q.explanation}
+            </div>
+            <div style="margin-top:10px; font-size: 0.8rem; color: #4a148c; text-align: left;">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</div>
+        `;
+        
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: q.question, user: sel || "انتهى الوقت ⏰", correct: q.answer });
+    }
+
+    function loadNextQuestion() { currentIdx++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `النتيجة النهائية: ${score} / ${activeQs.length}`;
+        document.getElementById('final-student-name').innerText = `البطل الخاتم: ${sName}`;
+        const tbody = document.getElementById('summary-body');
+        logs.forEach(l => {
+            tbody.innerHTML += `<tr><td>${l.q}</td><td style="color:${l.user === l.correct ? 'green':'red'}">${l.user}</td><td style="color:green; font-weight:bold">${l.correct}</td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
